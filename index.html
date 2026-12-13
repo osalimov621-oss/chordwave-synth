@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chordwave</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Michroma&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #E9E2CF;
+    --aged: #CFC6AE;
+    --walnut: #5A3A24;
+    --black: #1F1D1A;
+    --orange: #E8641B;
+    --charcoal: #2B2723;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: var(--charcoal);
+    color: var(--black);
+    font-family: "Instrument Sans", sans-serif;
+  }
+
+  /* The synth body with wooden sides */
+  .synth {
+    width: 100%;
+    max-width: 960px;
+    background: var(--cream);
+    border-style: solid;
+    border-color: var(--walnut);
+    border-width: 0 clamp(10px, 3vw, 30px);
+    border-radius: 12px;
+    padding: clamp(10px, 2.5vw, 24px);
+    box-shadow: 0 24px 50px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.6);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid var(--aged);
+  }
+  h1 { font: 400 clamp(18px, 4vw, 28px) "Michroma", sans-serif; }
+  header p { font-size: 14px; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--aged);
+  }
+  h2 { font: 400 12px "Michroma", sans-serif; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wave, .btn {
+    min-width: 76px;
+    padding: 10px 8px;
+    font: 600 13px "Instrument Sans", sans-serif;
+    color: var(--black);
+    background: var(--cream);
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    box-shadow: 0 3px 0 var(--black);
+    cursor: pointer;
+  }
+  .wave:hover, .btn:hover { background: #f4efe2; }
+  .wave[aria-pressed="true"], .btn[aria-pressed="true"] {
+    background: var(--orange);
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--black);
+  }
+  .knobs { display: flex; gap: clamp(8px, 3vw, 24px); }
+  .control { width: 80px; text-align: center; font-size: 13px; font-weight: 600; }
+  .knob {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #5c564e, var(--black) 65%);
+    box-shadow: 0 6px 10px rgba(0,0,0,.4), 0 0 0 4px var(--aged);
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transform: rotate(var(--angle, 0deg));
+  }
+  .knob::after {           /* the orange pointer line */
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--orange);
+  }
+  .knob:hover { filter: brightness(1.2); }
+  .knob:focus-visible, .wave:focus-visible, .btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 5px; }
+  output { display: block; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+  /* Faders */
+  .faders { display: flex; gap: 8px; }
+  .fader { width: 64px; text-align: center; font-size: 13px; font-weight: 600; }
+  .fader input {
+    -webkit-appearance: none;
+    appearance: none;
+    writing-mode: vertical-lr;   /* stands the slider upright */
+    direction: rtl;              /* so that up means more */
+    display: block;
+    width: 8px;
+    height: 110px;
+    margin: 0 auto 12px;
+    border-radius: 4px;
+    background: var(--aged);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.35);
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .fader input::-webkit-slider-runnable-track { width: 8px; }
+  .fader input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 16px;
+    margin-left: -10px;
+    border: 0;
+    border-radius: 3px;
+    background: linear-gradient(var(--black) 42%, var(--orange) 42% 58%, var(--black) 58%);
+    box-shadow: 0 3px 5px rgba(0,0,0,.4);
+  }
+  .fader input::-moz-range-thumb {
+    width: 28px;
+    height: 16px;
+    border: 0;
+    border-radius: 3px;
+    background: linear-gradient(var(--black) 42%, var(--orange) 42% 58%, var(--black) 58%);
+    box-shadow: 0 3px 5px rgba(0,0,0,.4);
+  }
+  .fader input:focus-visible { outline: 3px solid var(--orange); outline-offset: 12px; }
+
+  /* Scope and octave */
+  .screen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; }
+  #scope {
+    flex: 1 1 260px;
+    min-width: 0;
+    height: 90px;
+    background: var(--black);
+    border: 4px solid var(--aged);
+    border-radius: 8px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.6);
+  }
+  .octave { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+  .octave .btn { min-width: 44px; font-size: 18px; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .chords { margin-top: 10px; }
+
+  /* Keyboard */
+  .keyboard {
+    position: relative;
+    display: flex;
+    height: clamp(160px, 30vw, 260px);
+    background: var(--black);
+    border-top: 6px solid var(--black);
+    border-radius: 4px;
+    touch-action: none;          /* stops the page scrolling while you play */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .key {
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+    font: 600 12px "Instrument Sans", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .white {
+    flex: 1;
+    margin: 0 1px;
+    background: linear-gradient(#f4efe2, #fffcf3);
+    color: var(--black);
+    border-radius: 0 0 5px 5px;
+    box-shadow: inset 0 -7px 0 var(--aged);
+  }
+  .black {
+    position: absolute;
+    top: 0;
+    width: 4.2%;
+    height: 62%;
+    transform: translateX(-50%);
+    background: linear-gradient(#111, #35312c);
+    color: var(--cream);
+    border-radius: 0 0 4px 4px;
+    box-shadow: inset 0 -7px 0 #4a453e, 0 4px 5px rgba(0,0,0,.4);
+    z-index: 1;
+  }
+  .white.active {
+    background: #f6e3cf;
+    box-shadow: inset 0 -2px 0 var(--orange), 0 0 10px rgba(232,100,27,.6);
+    padding-bottom: 5px;
+  }
+  .black.active {
+    height: 61%;
+    box-shadow: inset 0 -3px 0 var(--orange), 0 0 10px rgba(232,100,27,.8);
+  }
+  .key:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+</style>
+</head>
+<body>
+  <main class="synth">
+    <header>
+      <h1>Chordwave</h1>
+      <p>Click, tap or use your computer keys</p>
+    </header>
+    <div class="controls">
+      <section>
+        <h2>Wave</h2>
+        <div class="row">
+          <button class="wave" data-wave="sawtooth" aria-pressed="false">Saw</button>
+          <button class="wave" data-wave="square" aria-pressed="false">Square</button>
+          <button class="wave" data-wave="triangle" aria-pressed="true">Triangle</button>
+          <button class="wave" data-wave="sine" aria-pressed="false">Sine</button>
+        </div>
+      </section>
+      <section>
+        <h2>Tone</h2>
+        <div class="knobs">
+          <div class="control">
+            <div class="knob" id="cutoff" role="slider" tabindex="0" aria-label="Filter cutoff"></div>
+            Cutoff<output></output>
+          </div>
+          <div class="control">
+            <div class="knob" id="resonance" role="slider" tabindex="0" aria-label="Resonance"></div>
+            Resonance<output></output>
+          </div>
+          <div class="control">
+            <div class="knob" id="detune" role="slider" tabindex="0" aria-label="Detune"></div>
+            Detune<output></output>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Envelope</h2>
+        <div class="faders">
+          <label class="fader">
+            <input type="range" id="attack" min="0" max="100" aria-label="Attack">
+            Attack<output></output>
+          </label>
+          <label class="fader">
+            <input type="range" id="decay" min="0" max="100" aria-label="Decay">
+            Decay<output></output>
+          </label>
+          <label class="fader">
+            <input type="range" id="sustain" min="0" max="100" aria-label="Sustain">
+            Sustain<output></output>
+          </label>
+          <label class="fader">
+            <input type="range" id="release" min="0" max="100" aria-label="Release">
+            Release<output></output>
+          </label>
+        </div>
+      </section>
+      <section>
+        <h2>Effects</h2>
+        <div class="knobs">
+          <div class="control">
+            <div class="knob" id="delay" role="slider" tabindex="0" aria-label="Delay"></div>
+            Delay<output></output>
+          </div>
+          <div class="control">
+            <div class="knob" id="reverb" role="slider" tabindex="0" aria-label="Reverb"></div>
+            Reverb<output></output>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="controls">
+      <section>
+        <h2>Play mode</h2>
+        <div class="row">
+          <button class="btn" data-mode="poly" aria-pressed="true">Poly</button>
+          <button class="btn" data-mode="chord" aria-pressed="false">Chord</button>
+          <button class="btn" data-mode="arp" aria-pressed="false">Arp</button>
+        </div>
+        <div class="row chords">
+          <button class="btn" data-chord="major" aria-pressed="true" disabled>Major</button>
+          <button class="btn" data-chord="minor" aria-pressed="false" disabled>Minor</button>
+          <button class="btn" data-chord="seventh" aria-pressed="false" disabled>7th</button>
+          <button class="btn" data-chord="sus" aria-pressed="false" disabled>Sus</button>
+        </div>
+      </section>
+    </div>
+    <div class="screen-row">
+      <canvas id="scope" width="800" height="90" role="img" aria-label="Oscilloscope showing the sound wave"></canvas>
+      <div class="octave">
+        <button class="btn" id="down" aria-label="Octave down">−</button>
+        <span>Octave <span id="octave">4</span></span>
+        <button class="btn" id="up" aria-label="Octave up">+</button>
+      </div>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+  </main>
+
+<script>
+  // ----- 1. Build the keyboard -----
+  const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  // Computer keys, in order from the lowest C upwards
+  const COMPUTER_KEYS = ["A","W","S","E","D","F","T","G","Y","H","U","J","K"];
+
+  const keyboard = document.getElementById("keyboard");
+  const keys = [];            // the on-screen key buttons
+  let whiteCount = 0;
+
+  // 25 notes: two octaves from C4, plus the final C
+  for (let i = 0; i < 25; i++) {
+    const name = NAMES[i % 12];
+    const isBlack = name.includes("#");
+    const key = document.createElement("button");
+    key.className = "key " + (isBlack ? "black" : "white");
+    key.dataset.note = i;
+    key.textContent = COMPUTER_KEYS[i] || "";
+    key.setAttribute("aria-label", name + (4 + Math.floor(i / 12)));
+
+    if (isBlack) {
+      key.style.left = (whiteCount / 15 * 100) + "%";   // 15 white keys in total
+    } else {
+      whiteCount++;
+    }
+    keyboard.appendChild(key);
+    keys.push(key);
+  }
+
+  // ----- 2. Sound -----
+  let audio, output, filter, delaySend, reverbSend, analyser;
+  let mode = "poly", chord = "major", octave = 0;
+  // Each chord is a list of steps (semitones) above the key you press
+  const CHORDS = { major: [0, 4, 7], minor: [0, 3, 7], seventh: [0, 4, 7, 10], sus: [0, 5, 7] };
+  // The current settings. Knob positions go from 0 (lowest) to 1 (highest).
+  let wave = "triangle";
+  const settings = {
+    cutoff: 0.95, resonance: 0, detune: 0, delay: 0, reverb: 0,
+    attack: 0, decay: 0.4, sustain: 1, release: 0.3
+  };
+
+  // Turn a knob position into a real value
+  const cutoffHz = () => 100 * Math.pow(100, settings.cutoff);   // 100 to 10,000 Hz
+  const resonanceQ = () => settings.resonance * 18;
+  const detuneCents = () => settings.detune * 50;
+  // Times in seconds. Squaring gives finer control over short times.
+  const attackTime = () => 0.01 + settings.attack ** 2 * 2;
+  const decayTime = () => 0.01 + settings.decay ** 2 * 2;
+  const releaseTime = () => 0.02 + settings.release ** 2 * 3;
+  const playing = {};         // notes that are sounding now
+  const holders = {};         // what is holding each note (mouse, finger, key)
+
+  function setupAudio() {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      output = audio.createDynamicsCompressor();   // stops chords from distorting
+      analyser = audio.createAnalyser();           // lets the scope "see" the sound
+      analyser.fftSize = 2048;
+      output.connect(analyser);
+      analyser.connect(audio.destination);
+      filter = audio.createBiquadFilter();         // all notes pass through this
+      filter.type = "lowpass";
+      filter.frequency.value = cutoffHz();
+      filter.Q.value = resonanceQ();
+      filter.connect(output);
+
+      // Delay: an echo that feeds back into itself and gets quieter each time
+      delaySend = audio.createGain();
+      delaySend.gain.value = settings.delay * 0.7;
+      const delay = audio.createDelay();
+      delay.delayTime.value = 0.35;
+      const feedback = audio.createGain();
+      feedback.gain.value = 0.4;
+      filter.connect(delaySend);
+      delaySend.connect(delay);
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(output);
+
+      // Reverb: fading random noise imitates the reflections in a room
+      reverbSend = audio.createGain();
+      reverbSend.gain.value = settings.reverb * 0.8;
+      const reverb = audio.createConvolver();
+      const length = audio.sampleRate * 2;     // 2 seconds
+      const room = audio.createBuffer(2, length, audio.sampleRate);
+      for (let channel = 0; channel < 2; channel++) {
+        const data = room.getChannelData(channel);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
+        }
+      }
+      reverb.buffer = room;
+      filter.connect(reverbSend);
+      reverbSend.connect(reverb);
+      reverb.connect(output);
+    }
+    if (audio.state !== "running") audio.resume();  // browsers need a tap or key first
+  }
+
+  function voiceOn(note, holder) {
+    setupAudio();
+    if (!holders[note]) holders[note] = new Set();
+    holders[note].add(holder);
+    if (playing[note]) return;
+
+    // Two oscillators per note, so that detune can pull them apart
+    const gain = audio.createGain();
+    // Envelope: rise (attack), then fall (decay) to the held level (sustain)
+    const env = {
+      start: audio.currentTime,
+      attack: attackTime(),
+      decay: decayTime(),
+      level: 0.15 * settings.sustain
+    };
+    gain.gain.setValueAtTime(0, env.start);
+    gain.gain.linearRampToValueAtTime(0.15, env.start + env.attack);
+    gain.gain.linearRampToValueAtTime(env.level, env.start + env.attack + env.decay);
+    gain.connect(filter);
+
+    const oscs = [-1, 1].map((side) => {
+      const osc = audio.createOscillator();
+      osc.type = wave;
+      // Middle C (C4) is 261.63 Hz. Each step up multiplies by the 12th root of 2.
+      osc.frequency.value = 261.63 * Math.pow(2, note / 12);
+      osc.detune.value = side * detuneCents();
+      osc.connect(gain);
+      osc.start();
+      return osc;
+    });
+
+    playing[note] = { oscs, gain, env };
+    paint();
+  }
+
+  function voiceOff(note, holder) {
+    if (!holders[note]) return;
+    holders[note].delete(holder);
+    if (holders[note].size > 0 || !playing[note]) return;
+
+    const { oscs, gain, env } = playing[note];
+    // Work out how loud the note is right now, then fade from there (release)
+    const now = audio.currentTime;
+    const t = now - env.start;
+    const volume = t < env.attack
+      ? 0.15 * t / env.attack
+      : 0.15 + (env.level - 0.15) * Math.min(1, (t - env.attack) / env.decay);
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.linearRampToValueAtTime(0, now + releaseTime());
+    oscs.forEach((osc) => osc.stop(now + releaseTime() + 0.05));
+    delete playing[note];
+    delete holders[note];
+    paint();
+  }
+
+  // ----- Keys and play modes -----
+  const held = new Map();     // key number -> who is pressing it, and its notes
+  let arpTimer = null, arpNote = null, arpStep = 0;
+
+  // Light up pressed keys and any other notes that are sounding
+  function paint() {
+    keys.forEach((key, i) => {
+      key.classList.toggle("active", held.has(i) || Boolean(playing[i + octave * 12]));
+    });
+  }
+
+  function pressKey(i, holder) {
+    setupAudio();
+    if (held.has(i)) { held.get(i).by.add(holder); return; }
+
+    const steps = mode === "poly" ? [0] : CHORDS[chord];
+    const notes = steps.map((step) => i + octave * 12 + step);
+    held.set(i, { by: new Set([holder]), notes });
+
+    if (mode !== "arp") {
+      notes.forEach((note) => voiceOn(note, "key" + i));
+    } else if (!arpTimer) {
+      arpStep = 0;
+      playArpStep();
+      arpTimer = setInterval(playArpStep, 160);   // time between notes
+    }
+    paint();
+  }
+
+  function releaseKey(i, holder) {
+    const entry = held.get(i);
+    if (!entry) return;
+    entry.by.delete(holder);
+    if (entry.by.size > 0) return;
+    held.delete(i);
+    entry.notes.forEach((note) => voiceOff(note, "key" + i));
+    if (held.size === 0) stopArp();
+    paint();
+  }
+
+  // Play the next note from all the chords being held, lowest to highest
+  function playArpStep() {
+    const notes = [...new Set([...held.values()].flatMap((entry) => entry.notes))]
+      .sort((a, b) => a - b);
+    if (arpNote !== null) voiceOff(arpNote, "arp");
+    arpNote = notes[arpStep++ % notes.length];
+    voiceOn(arpNote, "arp");
+  }
+
+  function stopArp() {
+    clearInterval(arpTimer);
+    arpTimer = null;
+    if (arpNote !== null) voiceOff(arpNote, "arp");
+    arpNote = null;
+  }
+
+  function releaseAll() {
+    held.forEach((entry, i) => {
+      entry.by.clear();
+      releaseKey(i);
+    });
+  }
+
+  // ----- Mode, chord and octave buttons -----
+  const modeButtons = document.querySelectorAll("[data-mode]");
+  const chordButtons = document.querySelectorAll("[data-chord]");
+  const press = (buttons, chosen) =>
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b === chosen));
+
+  modeButtons.forEach((button) => button.addEventListener("click", () => {
+    releaseAll();
+    mode = button.dataset.mode;
+    press(modeButtons, button);
+    chordButtons.forEach((b) => b.disabled = mode === "poly");
+  }));
+  chordButtons.forEach((button) => button.addEventListener("click", () => {
+    releaseAll();
+    chord = button.dataset.chord;
+    press(chordButtons, button);
+  }));
+
+  function setOctave(change) {
+    octave = Math.min(2, Math.max(-2, octave + change));
+    document.getElementById("octave").textContent = 4 + octave;
+    document.getElementById("down").disabled = octave === -2;
+    document.getElementById("up").disabled = octave === 2;
+    keys.forEach((key, i) => {
+      key.setAttribute("aria-label", NAMES[i % 12] + (4 + octave + Math.floor(i / 12)));
+    });
+    paint();
+  }
+  document.getElementById("down").addEventListener("click", () => setOctave(-1));
+  document.getElementById("up").addEventListener("click", () => setOctave(1));
+
+  // ----- Oscilloscope -----
+  const scope = document.getElementById("scope");
+  const pen = scope.getContext("2d");
+  const samples = new Uint8Array(2048);
+
+  function drawScope() {
+    samples.fill(128);                 // 128 means silence (a flat line)
+    if (analyser) analyser.getByteTimeDomainData(samples);
+
+    // Start where the wave crosses the middle going up, so the picture holds still
+    let start = 0;
+    for (let i = 1; i < 1200; i++) {
+      if (samples[i - 1] < 128 && samples[i] >= 128) { start = i; break; }
+    }
+
+    pen.clearRect(0, 0, scope.width, scope.height);
+    pen.strokeStyle = "#E8641B";
+    pen.lineWidth = 2.5;
+    pen.beginPath();
+    for (let x = 0; x < scope.width; x++) {
+      const y = scope.height / 2 - (samples[start + x] - 128) / 128 * scope.height;
+      pen.lineTo(x, Math.min(scope.height - 2, Math.max(2, y)));
+    }
+    pen.stroke();
+    requestAnimationFrame(drawScope);
+  }
+  drawScope();
+
+  // ----- Wave buttons -----
+  const waveButtons = document.querySelectorAll(".wave");
+  waveButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      wave = button.dataset.wave;
+      waveButtons.forEach((b) => b.setAttribute("aria-pressed", b === button));
+      Object.values(playing).forEach(({ oscs }) => oscs.forEach((o) => o.type = wave));
+    });
+  });
+
+  // ----- Knobs -----
+  const labels = {
+    cutoff: () => Math.round(cutoffHz()) + " Hz",
+    resonance: () => Math.round(settings.resonance * 100) + "%",
+    detune: () => Math.round(detuneCents()) + " cents",
+    delay: () => Math.round(settings.delay * 100) + "%",
+    reverb: () => Math.round(settings.reverb * 100) + "%"
+  };
+
+  function setKnob(knob, position) {
+    const name = knob.id;
+    settings[name] = Math.min(1, Math.max(0, position));
+
+    // Draw it: the knob turns from -135 to +135 degrees
+    knob.style.setProperty("--angle", (settings[name] * 270 - 135) + "deg");
+    knob.parentElement.querySelector("output").textContent = labels[name]();
+    knob.setAttribute("aria-valuemin", 0);
+    knob.setAttribute("aria-valuemax", 100);
+    knob.setAttribute("aria-valuenow", Math.round(settings[name] * 100));
+    knob.setAttribute("aria-valuetext", labels[name]());
+
+    // Change the sound, including notes that are already playing
+    if (!audio) return;
+    filter.frequency.setTargetAtTime(cutoffHz(), audio.currentTime, 0.02);
+    filter.Q.setTargetAtTime(resonanceQ(), audio.currentTime, 0.02);
+    delaySend.gain.setTargetAtTime(settings.delay * 0.7, audio.currentTime, 0.02);
+    reverbSend.gain.setTargetAtTime(settings.reverb * 0.8, audio.currentTime, 0.02);
+    Object.values(playing).forEach(({ oscs }) => {
+      oscs[0].detune.value = -detuneCents();
+      oscs[1].detune.value = detuneCents();
+    });
+  }
+
+  document.querySelectorAll(".knob").forEach((knob) => {
+    let lastY = null;
+    knob.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      knob.setPointerCapture(e.pointerId);   // keep dragging outside the knob
+      lastY = e.clientY;
+    });
+    knob.addEventListener("pointermove", (e) => {
+      if (lastY === null) return;
+      setKnob(knob, settings[knob.id] + (lastY - e.clientY) / 180);  // up = more
+      lastY = e.clientY;
+    });
+    knob.addEventListener("lostpointercapture", () => lastY = null);
+    knob.addEventListener("keydown", (e) => {
+      const step = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      setKnob(knob, settings[knob.id] + step);
+    });
+    setKnob(knob, settings[knob.id]);        // show the starting position
+  });
+
+  // ----- Faders -----
+  const faderText = {
+    attack: () => attackTime().toFixed(2) + " s",
+    decay: () => decayTime().toFixed(2) + " s",
+    sustain: () => Math.round(settings.sustain * 100) + "%",
+    release: () => releaseTime().toFixed(2) + " s"
+  };
+
+  document.querySelectorAll(".fader input").forEach((fader) => {
+    const output = fader.parentElement.querySelector("output");
+    const show = () => {
+      output.textContent = faderText[fader.id]();
+      fader.setAttribute("aria-valuetext", output.textContent);
+    };
+    fader.value = settings[fader.id] * 100;
+    fader.addEventListener("input", () => {
+      settings[fader.id] = fader.value / 100;   // used by the next note
+      show();
+    });
+    show();
+  });
+
+  // ----- 3. Mouse and touch -----
+  const pointers = {};        // which note each finger or mouse is holding
+
+  keyboard.addEventListener("pointerdown", (e) => {
+    const key = e.target.closest(".key");
+    if (!key || e.button !== 0) return;
+    e.preventDefault();
+    pointers[e.pointerId] = Number(key.dataset.note);
+    pressKey(pointers[e.pointerId], "pointer" + e.pointerId);
+  });
+
+  function releasePointer(e) {
+    if (e.pointerId in pointers) {
+      releaseKey(pointers[e.pointerId], "pointer" + e.pointerId);
+      delete pointers[e.pointerId];
+    }
+  }
+  window.addEventListener("pointerup", releasePointer);
+  window.addEventListener("pointercancel", releasePointer);
+  keyboard.addEventListener("contextmenu", (e) => e.preventDefault());
+  // iPhones only allow sound to start when a finger lifts or touches the screen
+  document.addEventListener("touchend", setupAudio);
+
+  // ----- 4. Computer keys -----
+  function noteFromEvent(e) {
+    // e.code is the physical key, so it works with Caps Lock on
+    return COMPUTER_KEYS.indexOf(e.code.replace("Key", ""));
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const note = noteFromEvent(e);
+    if (note !== -1) pressKey(note, "computer");
+
+    // Space or Enter plays the key you have tabbed to
+    if ((e.code === "Space" || e.code === "Enter") && e.target.classList.contains("key")) {
+      e.preventDefault();
+      pressKey(Number(e.target.dataset.note), e.code);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const note = noteFromEvent(e);
+    if (note !== -1) releaseKey(note, "computer");
+    if (e.code === "Space" || e.code === "Enter") {
+      keys.forEach((key, i) => releaseKey(i, e.code));
+    }
+  });
+
+  // Stop all notes if you switch to another window
+  window.addEventListener("blur", releaseAll);
+</script>
+</body>
+</html>
